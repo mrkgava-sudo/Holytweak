@@ -14,20 +14,23 @@ permissions:
 
 jobs:
   build:
-    # Ubuntu runners usually start sooner than the limited macOS runner pool.
+    # Ubuntu runners avoid the limited macOS runner queue.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Theos and iOS SDK
+      - name: Install Theos, iOS toolchain and SDK
         env:
           THEOS: ${{ runner.temp }}/theos
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git clone --recursive --depth=1 https://github.com/theos/theos.git "$THEOS"
+          mkdir -p "$THEOS/toolchain"
+          curl -fsSL "https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-$(uname -m).tar.xz" | tar -xJf - -C "$THEOS/toolchain"
+          test -x "$THEOS/toolchain/linux/iphone/bin/clang"
           "$THEOS/bin/install-sdk" latest
           test -x "$THEOS/bin/nic.pl"
           echo "THEOS=$THEOS" >> "$GITHUB_ENV"
