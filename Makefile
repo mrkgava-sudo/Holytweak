@@ -1,6 +1,9 @@
 ARCHS = arm64
 TARGET = iphone:clang:latest:15.0
 
+# Linux Theos defaults to .so; the injector expects an iOS .dylib.
+HolyTweak_LIBRARY_EXTENSION = .dylib
+
 # macOS runner uses Apple's native codesign; the final injected app is re-signed by the injector.
 
 include $(THEOS)/makefiles/common.mk
