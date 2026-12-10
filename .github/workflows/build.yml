@@ -54,8 +54,36 @@ jobs:
           fi
           test -s "$DYLIB"
           cp "$DYLIB" dist/HolyTweak.dylib
-          lipo -verify_arch arm64 dist/HolyTweak.dylib
-          lipo -info dist/HolyTweak.dylib | tee dist/architecture.txt
+          python3 - <<'PY'
+          import struct
+          from pathlib import Path
+
+          path = Path("dist/HolyTweak.dylib")
+          data = path.read_bytes()
+          if len(data) < 32:
+              raise SystemExit("Output is too small to contain a 64-bit Mach-O header.")
+
+          if data[:4] == bytes.fromhex("cffaedfe"):
+              endian = "<"
+          elif data[:4] == bytes.fromhex("feedfacf"):
+              endian = ">"
+          else:
+              raise SystemExit(f"Unexpected Mach-O magic: {data[:4].hex()}")
+
+          cpu_type = struct.unpack_from(endian + "I", data, 4)[0]
+          file_type = struct.unpack_from(endian + "I", data, 12)[0]
+
+          if cpu_type != 0x0100000C:
+              raise SystemExit(f"Expected ARM64 CPU type, got 0x{cpu_type:08x}.")
+          if file_type != 6:
+              raise SystemExit(f"Expected MH_DYLIB (6), got file type {file_type}.")
+
+          Path("dist/architecture.txt").write_text(
+              "Validated: 64-bit Mach-O dynamic library, ARM64.\\n",
+              encoding="utf-8",
+          )
+          print("Validated: 64-bit Mach-O dynamic library, ARM64.")
+          PY
 
       - name: Upload dylib
         uses: actions/upload-artifact@v4
