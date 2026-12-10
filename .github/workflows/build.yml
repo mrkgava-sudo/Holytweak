@@ -40,7 +40,8 @@ jobs:
           set -euo pipefail
           make clean
           # The injector re-signs the containing app after inserting this dylib.
-          make TARGET_CODESIGN=
+          # DEBUG=0 avoids the Linux dsymutil failure; debug symbols are not needed in the injected artifact.
+          make TARGET_CODESIGN= DEBUG=0
           mkdir -p dist
           DYLIB="$(find . -type f -name 'libHolyTweak.dylib' -not -path './dist/*' -print -quit)"
           test -n "$DYLIB"
