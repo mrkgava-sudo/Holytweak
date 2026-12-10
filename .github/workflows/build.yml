@@ -28,6 +28,7 @@ jobs:
       - name: Install Linux Theos toolchain and iOS SDK
         env:
           THEOS: ${{ runner.temp }}/theos
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           sudo apt-get update
