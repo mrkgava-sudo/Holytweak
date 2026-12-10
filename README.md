@@ -14,7 +14,7 @@ This is a Theos tweak project. Build on a macOS runner with Theos installed:
 make package
 ```
 
-Set the target app's bundle identifier in `Filter.plist` before packaging. The initial implementation is a prototype: UIKit layouts and custom app views vary, so compatibility must be tested app by app.
+Set the target app's bundle identifier in `HolyTweak.plist` before packaging. The initial implementation is a prototype: UIKit layouts and custom app views vary, so compatibility must be tested app by app.
 
 ## Safety / compatibility
 The tweak only changes the presentation of views inside the selected app. It does not modify app data, network behavior, authentication, or the operating system UI. Disable it for apps where moving controls could interfere with important tasks.
