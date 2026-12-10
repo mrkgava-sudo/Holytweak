@@ -3,18 +3,24 @@ name: Build HolyTweak dylib
 on:
   push:
     branches: [main]
+    paths:
+      - "Tweak.m"
+      - "Makefile"
+      - ".github/workflows/build.yml"
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Keep one build at a time; documentation-only commits do not start builds.
 concurrency:
   group: holytweak-build-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: macos-15
+    timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -29,14 +35,15 @@ jobs:
 
       - name: Compile plain iOS dylib
         run: |
-          set -e
+          set -euo pipefail
           make clean
           make FINALPACKAGE=1
           mkdir -p dist
-          DYLIB="$(find .theos/obj -type f -name 'libHolyTweak.dylib' -print -quit)"
+          DYLIB="$(find . -type f -name 'libHolyTweak.dylib' -not -path './dist/*' -print -quit)"
           test -n "$DYLIB"
           cp "$DYLIB" dist/HolyTweak.dylib
           file dist/HolyTweak.dylib
+          xcrun lipo -verify_arch arm64 dist/HolyTweak.dylib
           xcrun lipo -info dist/HolyTweak.dylib
 
       - name: Upload dylib
