@@ -40,7 +40,7 @@ jobs:
           set -euo pipefail
           make clean
           # The injector re-signs the containing app after inserting this dylib.
-          make TARGET_CODESIGN=/usr/bin/true
+          make
           mkdir -p dist
           DYLIB="$(find . -type f -name 'libHolyTweak.dylib' -not -path './dist/*' -print -quit)"
           test -n "$DYLIB"
