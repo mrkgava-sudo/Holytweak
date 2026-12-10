@@ -14,7 +14,6 @@ permissions:
 
 jobs:
   build:
-    # Ubuntu runners avoid the limited macOS runner queue.
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -24,7 +23,6 @@ jobs:
       - name: Install Theos, iOS toolchain and SDK
         env:
           THEOS: ${{ runner.temp }}/theos
-          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           git clone --recursive --depth=1 https://github.com/theos/theos.git "$THEOS"
@@ -35,25 +33,34 @@ jobs:
           test -x "$THEOS/bin/nic.pl"
           echo "THEOS=$THEOS" >> "$GITHUB_ENV"
 
-      - name: Compile unsigned dylib for the injector
+      - name: Compile unsigned iOS dylib
         run: |
           set -euo pipefail
           make clean
-          # The injector re-signs the containing app after inserting this dylib.
-          # DEBUG=0 avoids the Linux dsymutil failure; debug symbols are not needed in the injected artifact.
-          make TARGET_CODESIGN= DEBUG=0
+          # Linux toolchains may ship a dsymutil that cannot process this Mach-O.
+          # The injector signs the containing app, so dSYM generation and strip are unnecessary.
+          make TARGET_CODESIGN= TARGET_DSYMUTIL= SHOULD_STRIP=0 DEBUG=0
+
+      - name: Validate Mach-O output
+        run: |
+          set -euo pipefail
           mkdir -p dist
           DYLIB="$(find . -type f -name 'libHolyTweak.dylib' -not -path './dist/*' -print -quit)"
           test -n "$DYLIB"
+          test -s "$DYLIB"
           cp "$DYLIB" dist/HolyTweak.dylib
-          file dist/HolyTweak.dylib
+          file dist/HolyTweak.dylib | tee dist/file-info.txt
+          grep -q 'Mach-O 64-bit' dist/file-info.txt
           lipo -verify_arch arm64 dist/HolyTweak.dylib
-          lipo -info dist/HolyTweak.dylib
+          lipo -info dist/HolyTweak.dylib | tee dist/architecture.txt
 
       - name: Upload dylib
         uses: actions/upload-artifact@v4
         with:
           name: HolyTweak-dylib-unsigned
-          path: dist/HolyTweak.dylib
+          path: |
+            dist/HolyTweak.dylib
+            dist/file-info.txt
+            dist/architecture.txt
           if-no-files-found: error
           retention-days: 14
