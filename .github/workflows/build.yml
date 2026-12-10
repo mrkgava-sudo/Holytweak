@@ -1,4 +1,4 @@
-name: Build HolyTweak
+name: Build HolyTweak dylib
 
 on:
   push:
@@ -23,17 +23,22 @@ jobs:
           theos-sdks: https://github.com/theos/sdks
           theos-sdks-branch: master
 
-      - name: Build rootless package
+      - name: Compile plain iOS dylib
         run: |
+          set -e
           make clean
-          make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+          make FINALPACKAGE=1
+          mkdir -p dist
+          DYLIB="$(find .theos/obj -type f -name 'libHolyTweak.dylib' -print -quit)"
+          test -n "$DYLIB"
+          cp "$DYLIB" dist/HolyTweak.dylib
+          file dist/HolyTweak.dylib
+          xcrun lipo -info dist/HolyTweak.dylib
 
-      - name: Upload package and dylib
+      - name: Upload dylib
         uses: actions/upload-artifact@v4
         with:
-          name: HolyTweak-rootless
-          path: |
-            packages/*.deb
-            .theos/obj/**/*.dylib
+          name: HolyTweak-dylib
+          path: dist/HolyTweak.dylib
           if-no-files-found: error
           retention-days: 14
