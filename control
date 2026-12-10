@@ -1,8 +1,0 @@
-Package: com.holytweak.tweak
-Name: HolyTweak
-Version: 0.1.0
-Architecture: iphoneos-arm64
-Description: Physics-based interface effect for selected iOS apps.
-Maintainer: HolyTweak
-Author: HolyTweak
-Section: Tweaks
