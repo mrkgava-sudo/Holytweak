@@ -1,6 +1,10 @@
 ARCHS = arm64
 TARGET = iphone:clang:latest:15.0
 
+# The dylib is embedded in and signed together with the target app later.
+# Do not attempt Apple code signing on the Linux build host.
+TARGET_CODESIGN = /usr/bin/true
+
 include $(THEOS)/makefiles/common.mk
 
 LIBRARY_NAME = HolyTweak
