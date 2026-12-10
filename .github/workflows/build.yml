@@ -45,12 +45,15 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist
-          DYLIB="$(find . -type f -name 'libHolyTweak.dylib' -not -path './dist/*' -print -quit)"
-          test -n "$DYLIB"
+          # Theos library.mk emits HolyTweak.dylib (without a lib prefix).
+          DYLIB="$(find . -type f \( -name 'HolyTweak.dylib' -o -name 'libHolyTweak.dylib' \) -not -path './dist/*' -print -quit)"
+          if [ -z "$DYLIB" ]; then
+            echo "No HolyTweak dylib was produced. Found dylib files:"
+            find . -type f -name '*.dylib' -print
+            exit 1
+          fi
           test -s "$DYLIB"
           cp "$DYLIB" dist/HolyTweak.dylib
-          file dist/HolyTweak.dylib | tee dist/file-info.txt
-          grep -q 'Mach-O 64-bit' dist/file-info.txt
           lipo -verify_arch arm64 dist/HolyTweak.dylib
           lipo -info dist/HolyTweak.dylib | tee dist/architecture.txt
 
@@ -60,7 +63,6 @@ jobs:
           name: HolyTweak-dylib-unsigned
           path: |
             dist/HolyTweak.dylib
-            dist/file-info.txt
             dist/architecture.txt
           if-no-files-found: error
           retention-days: 14
