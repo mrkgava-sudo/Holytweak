@@ -11,6 +11,9 @@ static IMP HTOriginalViewDidDisappear = NULL;
 @property (nonatomic, strong) UIDynamicAnimator *animator;
 @property (nonatomic, strong) UIGravityBehavior *gravity;
 @property (nonatomic, strong) CMMotionManager *motionManager;
+@property (nonatomic, strong) UIDynamicItemBehavior *itemBehavior;
+@property (nonatomic, copy) NSArray<UIView *> *items;
+@property (nonatomic, assign) CFTimeInterval lastShakeTime;
 - (instancetype)initWithView:(UIView *)view;
 - (void)startMotion;
 - (void)stopMotion;
@@ -85,6 +88,7 @@ static void HTCollect(UIView *parent,
     // Returning nil allows a later appearance to retry after the UI is populated.
     if (items.count < 2) return nil;
 
+    _items = [items copy];
     _animator = [[UIDynamicAnimator alloc] initWithReferenceView:view];
 
     _gravity = [[UIGravityBehavior alloc] initWithItems:items];
@@ -96,13 +100,13 @@ static void HTCollect(UIView *parent,
     collision.collisionMode = UICollisionBehaviorModeEverything;
     [_animator addBehavior:collision];
 
-    UIDynamicItemBehavior *properties = [[UIDynamicItemBehavior alloc] initWithItems:items];
-    properties.allowsRotation = YES;
-    properties.elasticity = 0.22;
-    properties.friction = 0.65;
-    properties.resistance = 0.18;
-    properties.angularResistance = 0.35;
-    [_animator addBehavior:properties];
+    _itemBehavior = [[UIDynamicItemBehavior alloc] initWithItems:items];
+    _itemBehavior.allowsRotation = YES;
+    _itemBehavior.elasticity = 0.22;
+    _itemBehavior.friction = 0.65;
+    _itemBehavior.resistance = 0.18;
+    _itemBehavior.angularResistance = 0.35;
+    [_animator addBehavior:_itemBehavior];
 
     _motionManager = [CMMotionManager new];
     _motionManager.deviceMotionUpdateInterval = 1.0 / 30.0;
@@ -127,6 +131,24 @@ static void HTCollect(UIView *parent,
         if (!strongSelf.gravity) return;
 
         CMAcceleration deviceGravity = motion.gravity;
+        CMAcceleration shake = motion.userAcceleration;
+
+        // A deliberate shake adds a visible impulse to the eligible UI elements.
+        // The cooldown prevents one physical shake from producing dozens of impulses.
+        CGFloat shakeStrength = hypot(shake.x, shake.y);
+        CFTimeInterval now = CACurrentMediaTime();
+        if (shakeStrength > 1.15 && now - strongSelf.lastShakeTime > 0.28) {
+            strongSelf.lastShakeTime = now;
+            CGFloat impulseX = -shake.x * 720.0;
+            CGFloat impulseY = shake.y * 720.0;
+            for (UIView *item in strongSelf.items) {
+                [strongSelf.itemBehavior addLinearVelocity:CGPointMake(impulseX, impulseY)
+                                                   forItem:item];
+                [strongSelf.itemBehavior addAngularVelocity:(shake.x - shake.y) * 1.8
+                                                     forItem:item];
+            }
+        }
+
         CGFloat x = -deviceGravity.x;
         CGFloat y = -deviceGravity.y;
         CGFloat length = hypot(x, y);
