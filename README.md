@@ -13,7 +13,7 @@ HolyTweak is an experimental Objective-C iOS dynamic library intended to be load
 
 ## Build
 
-GitHub Actions uses Ubuntu 24.04, Theos, and an iOS Clang toolchain to produce an **unsigned ARM64 Mach-O dylib**. The build validates the Mach-O file type and architecture before uploading the `HolyTweak-dylib-unsigned` artifact.
+GitHub Actions uses Ubuntu 24.04, Theos, and an iOS Clang toolchain to produce an **unsigned ARM64 Mach-O dylib**. The build checks the ARM64 architecture with `lipo` before uploading the `HolyTweak-dylib-unsigned` artifact.
 
 Debug-symbol generation and stripping are disabled in the Linux build because they are not required for the injector-ready artifact and can fail with Linux-hosted Mach-O toolchains.
 
