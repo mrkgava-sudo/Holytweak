@@ -50,16 +50,16 @@ jobs:
           test -x "$THEOS/toolchain/linux/iphone/bin/clang"
           "$THEOS/toolchain/linux/iphone/bin/clang" --version
 
-      - name: Install iOS SDK
+      - name: Install pinned iOS SDK (avoid GitHub API rate limits)
         run: |
           set -euxo pipefail
-          "$THEOS/bin/install-sdk" latest
-          if ! find "$THEOS/sdks" -maxdepth 1 -type d -name '*.sdk' -print -quit | grep -q .; then
-            echo "Theos SDK installation completed without an SDK directory."
-            find "$THEOS/sdks" -maxdepth 2 -print || true
-            exit 1
-          fi
-          find "$THEOS/sdks" -maxdepth 1 -type d -name '*.sdk' -print
+          mkdir -p "$THEOS/sdks"
+          SDK_URL="https://github.com/theos/sdks/releases/download/master-146e41f/iPhoneOS16.5.sdk.tar.xz"
+          curl --fail --location --show-error --retry 4 --retry-all-errors --retry-delay 3 "$SDK_URL" -o "$RUNNER_TEMP/iPhoneOS16.5.sdk.tar.xz"
+          test -s "$RUNNER_TEMP/iPhoneOS16.5.sdk.tar.xz"
+          tar -xJf "$RUNNER_TEMP/iPhoneOS16.5.sdk.tar.xz" -C "$THEOS/sdks"
+          test -d "$THEOS/sdks/iPhoneOS16.5.sdk"
+          echo "Installed SDK: $THEOS/sdks/iPhoneOS16.5.sdk"
 
       - name: Compile unsigned iOS dylib
         run: |
