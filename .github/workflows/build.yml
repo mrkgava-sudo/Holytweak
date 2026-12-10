@@ -7,6 +7,7 @@ on:
       - "Tweak.m"
       - "Makefile"
       - ".github/workflows/build.yml"
+      - "README.md"
   workflow_dispatch:
 
 permissions:
@@ -85,12 +86,32 @@ jobs:
           print("Validated: 64-bit Mach-O dynamic library, ARM64.")
           PY
 
-      - name: Upload dylib
+      - name: Package for LiveContainer
+        run: |
+          set -euo pipefail
+          cat > dist/INSTALL-LiveContainer.txt <<'EOF'
+          HOLYTWEAK — LIVECONTAINER
+
+          1. Extract HolyTweak-LiveContainer.zip in the Files app.
+          2. Open LiveContainer's Tweaks tab and import HolyTweak.dylib.
+          3. Create or choose a tweak folder for the guest app.
+          4. Open that guest app's Settings and select the folder under Tweak Folder.
+          5. Make sure Don't Inject TweakLoader and Don't Load TweakLoader are not both enabled.
+          6. Launch the guest app again. If LiveContainer reports a signature issue, use Sign in the Tweaks tab.
+
+          This is an unsigned ARM64 dylib. LiveContainer should sign it during import / signing.
+          Assign it only to an app you own or are authorized to modify. The effect is experimental.
+          EOF
+          (cd dist && zip -q HolyTweak-LiveContainer.zip HolyTweak.dylib architecture.txt INSTALL-LiveContainer.txt)
+
+      - name: Upload LiveContainer package
         uses: actions/upload-artifact@v4
         with:
-          name: HolyTweak-dylib-unsigned
+          name: HolyTweak-LiveContainer
           path: |
             dist/HolyTweak.dylib
+            dist/HolyTweak-LiveContainer.zip
             dist/architecture.txt
+            dist/INSTALL-LiveContainer.txt
           if-no-files-found: error
           retention-days: 14
