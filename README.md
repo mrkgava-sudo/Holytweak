@@ -13,13 +13,25 @@ HolyTweak is an experimental Objective-C iOS dynamic library intended to be load
 
 ## Build
 
-GitHub Actions uses Ubuntu 24.04, Theos, and an iOS Clang toolchain to produce an **unsigned ARM64 Mach-O dylib**. The build checks the ARM64 architecture with `lipo` before uploading the `HolyTweak-dylib-unsigned` artifact.
+GitHub Actions uses Ubuntu 24.04, Theos, and an iOS Clang toolchain to produce an **unsigned ARM64 Mach-O dylib**. The workflow validates the Mach-O header and packages the raw dylib plus an install note into `HolyTweak-LiveContainer.zip` (artifact: `HolyTweak-LiveContainer`).
 
 Debug-symbol generation and stripping are disabled in the Linux build because they are not required for the injector-ready artifact and can fail with Linux-hosted Mach-O toolchains.
 
+## LiveContainer
+
+LiveContainer supports loading `.dylib` tweaks into guest apps through TweakLoader. This project has no dependency on a jailbreak-only substrate path; it uses UIKit and CoreMotion directly. The CI artifact includes both `HolyTweak.dylib` and `HolyTweak-LiveContainer.zip`.
+
+1. Extract `HolyTweak-LiveContainer.zip` in the Files app.
+2. In LiveContainer, open the Tweaks tab and import `HolyTweak.dylib`.
+3. Create or select a tweak folder for the guest app.
+4. Open that guest app's Settings and select the folder under **Tweak Folder**.
+5. Ensure tweak loading is enabled, then relaunch the guest app. Use the Tweaks tab's Sign action if LiveContainer reports a signature issue.
+
+Use an app-specific folder first rather than enabling the tweak globally. The library is intended for guest apps launched inside LiveContainer, not for modifying LiveContainer's own interface.
+
 ## Loading and signing
 
-The dylib is not a standalone iOS app. It must be added to a compatible host app by an injection/sideloading workflow, and the resulting app bundle must be signed consistently. A successful CI build proves compilation and Mach-O architecture only; it does not prove that a particular app will load the library or that its UI is compatible.
+The dylib is not a standalone iOS app. It must be added to a compatible guest app through LiveContainer's tweak manager or another authorized injection workflow, and signed by the loader. A successful CI build proves compilation and Mach-O architecture only; it does not prove that a particular app will load the library or that its UI is compatible.
 
 Third-party dylib injection is not a normal supported iOS app-bundle distribution model. Test only with an app you own or are authorized to modify, and keep an unmodified copy available.
 
