@@ -12,48 +12,43 @@ on:
 permissions:
   contents: read
 
-# Separate queue from the old macOS workflow so its stuck run cannot block Linux.
 concurrency:
-  group: holytweak-linux-build-${{ github.ref }}
+  group: holytweak-macos-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
   build:
-    runs-on: ubuntu-24.04
+    # GitHub-hosted standard macOS image (not a custom ARM runner label).
+    runs-on: macos-14
     timeout-minutes: 30
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Linux Theos toolchain and iOS SDK
+      - name: Install Theos and iOS SDK
         env:
           THEOS: ${{ runner.temp }}/theos
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y build-essential fakeroot rsync curl perl zip git libxml2 libtinfo6
           git clone --recursive --depth=1 https://github.com/theos/theos.git "$THEOS"
-          ARCH="$(uname -m)"
-          curl -fL "https://github.com/L1ghtmann/llvm-project/releases/latest/download/iOSToolchain-${ARCH}.tar.xz" | tar -xJf - -C "$THEOS/toolchain/"
           "$THEOS/bin/install-sdk" latest
-          test -x "$THEOS/toolchain/linux/iphone/bin/clang"
+          test -x "$THEOS/bin/nic.pl"
           echo "THEOS=$THEOS" >> "$GITHUB_ENV"
 
-      - name: Compile plain iOS dylib
+      - name: Compile and sign plain iOS dylib
         run: |
           set -euo pipefail
           make clean
-          make TARGET_CODESIGN=/bin/true TARGET_CODESIGN_FLAGS=
+          make
           mkdir -p dist
           DYLIB="$(find . -type f -name 'libHolyTweak.dylib' -not -path './dist/*' -print -quit)"
           test -n "$DYLIB"
           cp "$DYLIB" dist/HolyTweak.dylib
           file dist/HolyTweak.dylib
-          LIPO="$(find "$THEOS/toolchain/linux/iphone/bin" -maxdepth 1 -type f -name 'llvm-lipo' -print -quit)"
-          test -n "$LIPO"
-          "$LIPO" -verify_arch arm64 dist/HolyTweak.dylib
-          "$LIPO" -info dist/HolyTweak.dylib
+          lipo -verify_arch arm64 dist/HolyTweak.dylib
+          lipo -info dist/HolyTweak.dylib
+          codesign --verify --strict dist/HolyTweak.dylib
 
       - name: Upload dylib
         uses: actions/upload-artifact@v4
