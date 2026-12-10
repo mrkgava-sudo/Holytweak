@@ -1,4 +1,5 @@
 #import <UIKit/UIKit.h>
+#import <QuartzCore/QuartzCore.h>
 #import <CoreMotion/CoreMotion.h>
 #import <objc/runtime.h>
 #import <math.h>
@@ -135,12 +136,15 @@ static void HTCollect(UIView *parent,
 
         // A deliberate shake adds a visible impulse to the eligible UI elements.
         // The cooldown prevents one physical shake from producing dozens of impulses.
-        CGFloat shakeStrength = hypot(shake.x, shake.y);
+        CGFloat shakeStrength = sqrt(shake.x * shake.x + shake.y * shake.y + shake.z * shake.z);
         CFTimeInterval now = CACurrentMediaTime();
         if (shakeStrength > 1.15 && now - strongSelf.lastShakeTime > 0.28) {
             strongSelf.lastShakeTime = now;
             CGFloat impulseX = -shake.x * 720.0;
-            CGFloat impulseY = shake.y * 720.0;
+            CGFloat impulseY = (shake.y - shake.z * 0.65) * 720.0;
+            if (fabs(impulseX) < 80.0 && fabs(impulseY) < 80.0) {
+                impulseY = shake.z >= 0.0 ? -520.0 : 520.0;
+            }
             for (UIView *item in strongSelf.items) {
                 [strongSelf.itemBehavior addLinearVelocity:CGPointMake(impulseX, impulseY)
                                                    forItem:item];
