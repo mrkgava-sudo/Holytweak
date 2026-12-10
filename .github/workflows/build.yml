@@ -44,7 +44,7 @@ jobs:
         run: |
           set -euo pipefail
           make clean
-          make
+          make TARGET_CODESIGN=/bin/true TARGET_CODESIGN_FLAGS=
           mkdir -p dist
           DYLIB="$(find . -type f -name 'libHolyTweak.dylib' -not -path './dist/*' -print -quit)"
           test -n "$DYLIB"
