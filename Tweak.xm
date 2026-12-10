@@ -1,8 +1,9 @@
 #import <UIKit/UIKit.h>
 #import <CoreMotion/CoreMotion.h>
 #import <objc/runtime.h>
+#import <math.h>
 
-@interface HTP​​hysicsController : NSObject
+@interface HTPhysicsController : NSObject
 - (instancetype)initWithView:(UIView *)view;
 @end
 
@@ -32,7 +33,10 @@ static void HTCollectPhysicsViews(UIView *parent, NSMutableArray<UIView *> *item
 
     for (UIView *child in parent.subviews) {
         if (HTIsExcludedView(child)) {
-            HTCollectPhysicsViews(child, items, depth + 1);
+            // Stack views are layout containers; inspect their arranged children.
+            if ([child isKindOfClass:[UIStackView class]]) {
+                HTCollectPhysicsViews(child, items, depth + 1);
+            }
             continue;
         }
 
@@ -49,14 +53,14 @@ static void HTCollectPhysicsViews(UIView *parent, NSMutableArray<UIView *> *item
     }
 }
 
-@interface HTP​​hysicsController ()
+@interface HTPhysicsController ()
 @property (nonatomic, strong) UIDynamicAnimator *animator;
 @property (nonatomic, strong) UIGravityBehavior *gravity;
 @property (nonatomic, strong) CMMotionManager *motionManager;
 @property (nonatomic, weak) UIView *referenceView;
 @end
 
-@implementation HTP​​hysicsController
+@implementation HTPhysicsController
 
 - (instancetype)initWithView:(UIView *)view {
     self = [super init];
@@ -126,7 +130,7 @@ static void HTCollectPhysicsViews(UIView *parent, NSMutableArray<UIView *> *item
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         if (!root.window || objc_getAssociatedObject(self, HTPhysicsKey)) return;
-        HTP​​hysicsController *controller = [[HTPhysicsController alloc] initWithView:root];
+        HTPhysicsController *controller = [[HTPhysicsController alloc] initWithView:root];
         objc_setAssociatedObject(self, HTPhysicsKey, controller, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     });
 }
